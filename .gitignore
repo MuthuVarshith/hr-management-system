@@ -15,3 +15,9 @@ coverage*.json
 # Local secrets
 .env
 appsettings.*.local.json
+
+# Frontend (Angular)
+frontend/node_modules/
+frontend/dist/
+frontend/.angular/
+.playwright-mcp/

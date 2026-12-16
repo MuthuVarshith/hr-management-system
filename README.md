@@ -4,6 +4,9 @@ An ASP.NET Core 8 Web API for employees, departments, leave, attendance and repo
 C# with Entity Framework Core, JWT authentication and role-based access control. Layered so the
 business rules unit-test against mocks with no database.
 
+An Angular 22 frontend in `frontend/` consumes the API — see [Screenshots](#screenshots)
+and [Frontend](#frontend).
+
 **137 automated tests** — 95 unit, 42 integration — building in Release with warnings as errors.
 
 ## What it does
@@ -217,6 +220,66 @@ reaching any business rule.
 | 409 | Collides with existing state: duplicate key, already checked in, already cancelled |
 | 422 | Well-formed but breaks a rule: insufficient balance, weekend-only leave, month 13 |
 
+## Screenshots
+
+The Angular frontend, running against this API with seeded data.
+
+| Dashboard (HR) | Employees |
+| --- | --- |
+| ![Dashboard](docs/screenshots/01-dashboard-hr.png) | ![Employees](docs/screenshots/02-employees.png) |
+
+| Departments | Leave approvals |
+| --- | --- |
+| ![Departments](docs/screenshots/03-departments.png) | ![Leave approvals](docs/screenshots/04-approvals.png) |
+
+The same app signed in as an Employee: no HR navigation, and their own balances and history.
+The approved request shows the decision note left by HR.
+
+| My leave (Employee) | Attendance |
+| --- | --- |
+| ![My leave](docs/screenshots/05-my-leave.png) | ![Attendance](docs/screenshots/06-attendance.png) |
+
+## Frontend
+
+An Angular single-page app in `frontend/`, consuming this API over the same JSON contract.
+No API change was needed to add it.
+
+- **Angular 22, standalone and zoneless.** No NgModules and no zone.js: change detection is
+  driven by signals, so every piece of loaded state is a signal.
+- **Lazy-loaded routes.** Each page is its own chunk; the initial bundle is ~74 kB over the wire.
+- **One functional `HttpInterceptorFn`** attaches the bearer token and handles the response every
+  page would otherwise repeat: a 401 clears the session and returns to sign-in. The login call's
+  own 401 is left alone, because that is a wrong password rather than an expired session.
+- **Functional route guards.** `authGuard` redirects anonymous users and remembers where they
+  were going; `roleGuard('HR', 'Admin')` keeps Employees off the approvals page.
+- **`AsyncState` / `ActionState`** hold the loading, data and error bookkeeping once rather than
+  in every component, including the first-load-only flag that stops a refresh replacing a table
+  with a skeleton.
+- **RFC 7807 aware.** `toFailure()` turns a problem response into a message, the field errors
+  from a 400, and the `traceId` — which the UI shows, so a bug report can be found in the logs.
+- **Role-aware rendering** mirrors the controllers' `[Authorize]` attributes. It is a
+  convenience, not a security boundary: the API authorises every request regardless.
+
+### Running the frontend
+
+Start the API first, then:
+
+```bash
+cd frontend
+npm install
+npm start      # http://localhost:4200, proxies /api to http://localhost:5256
+npm run build  # production bundle
+```
+
+Sign in with the admin credentials the API prints on first run in Development. Other accounts
+are created through `POST /api/auth/register`, which is Admin-only.
+
+### Token storage
+
+The JWT is kept in `sessionStorage`, so it dies with the tab. Both `sessionStorage` and
+`localStorage` are readable by injected script, so neither defends against XSS; this is the
+narrower of the two. An httpOnly cookie would be the real fix and is not implemented here.
+
 ## Known limits
 
 Stated plainly, because a README that only lists strengths is not much use:
@@ -234,4 +297,7 @@ Stated plainly, because a README that only lists strengths is not much use:
 - **No refresh tokens.** A token expires after 60 minutes and the client logs in again.
 - **Leave accrual is annual and flat.** Balances are seeded once at the configured entitlement;
   there is no monthly accrual, carry-over or pro-rating for mid-year joiners.
-- **There is no frontend.** Swagger is the only interface.
+- **The frontend has no automated tests.** It was verified by driving the running app against
+  a live API, not by a test suite. Playwright coverage is the obvious next step.
+- **CI does not build the frontend.** The workflow builds and tests the .NET solution and the
+  Docker image only.
