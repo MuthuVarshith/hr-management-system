@@ -1,0 +1,17 @@
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+TestResults/
+coverage*.xml
+coverage*.json
+
+# SQLite databases created by a local run
+*.db
+*.db-shm
+*.db-wal
+
+# Local secrets
+.env
+appsettings.*.local.json

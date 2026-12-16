@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ~/.nuget/packages
+          key: ${{ runner.os }}-nuget-${{ hashFiles('**/*.csproj') }}
+          restore-keys: ${{ runner.os }}-nuget-
+
+      - name: Restore
+        run: dotnet restore
+
+      # Warnings are errors here: a nullable dereference that only shows up in Release should
+      # fail the pipeline rather than reach main.
+      - name: Build
+        run: dotnet build --no-restore --configuration Release /warnaserror
+
+      - name: Unit tests
+        run: >
+          dotnet test tests/HRManagement.Tests
+          --no-build --configuration Release
+          --logger "trx;LogFileName=unit.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults
+
+      - name: Integration tests
+        run: >
+          dotnet test tests/HRManagement.IntegrationTests
+          --no-build --configuration Release
+          --logger "trx;LogFileName=integration.trx"
+          --collect:"XPlat Code Coverage"
+          --results-directory TestResults
+
+      - name: Upload test results
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: TestResults/**
+
+      - name: Coverage summary
+        if: always()
+        run: |
+          echo "## Test results" >> "$GITHUB_STEP_SUMMARY"
+          for f in $(find TestResults -name 'coverage.cobertura.xml'); do
+            rate=$(grep -o 'line-rate="[0-9.]*"' "$f" | head -1 | grep -o '[0-9.]*')
+            pct=$(awk "BEGIN { printf \"%.1f\", $rate * 100 }")
+            echo "- \`$f\`: ${pct}% line coverage" >> "$GITHUB_STEP_SUMMARY"
+          done
+
+  docker:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # Builds the image to prove the Dockerfile is valid. Nothing is pushed: there is no registry.
+      - name: Build the image
+        run: docker build -t hrmanagement-api:ci .

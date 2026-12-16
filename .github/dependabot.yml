@@ -1,0 +1,25 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+
+  - package-ecosystem: nuget
+    directory: "/"
+    schedule:
+      interval: monthly
+    ignore:
+      # FluentAssertions 8 left Apache 2.0 for the proprietary Xceed licence,
+      # which is free only for non-commercial use. Stay on the 6.x/7.x line.
+      - dependency-name: FluentAssertions
+        versions: [ ">=8.0.0" ]
+      # This project targets .NET 8 (LTS); EF Core 9 is a different major line.
+      # Move both together or not at all.
+      - dependency-name: Microsoft.EntityFrameworkCore*
+        update-types: [ version-update:semver-major ]
+
+  - package-ecosystem: docker
+    directory: "/"
+    schedule:
+      interval: monthly
