@@ -16,7 +16,7 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish src/HRManagement.Api -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0 AS runtime
 WORKDIR /app
 
 # Runs as a non-root user: the base image provides `app` (uid 64198) for exactly this.
