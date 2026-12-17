@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -45,9 +46,11 @@ public class HrApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
         builder.ConfigureServices(services =>
         {
-            // Drop the provider the application registered and substitute SQLite.
+            // Drop the provider the application registered and substitute SQLite. EF Core 9+ also keeps
+            // the provider in IDbContextOptionsConfiguration, which must go too or both providers register.
             var descriptors = services
                 .Where(d => d.ServiceType == typeof(DbContextOptions<HrDbContext>)
+                            || d.ServiceType == typeof(IDbContextOptionsConfiguration<HrDbContext>)
                             || d.ServiceType == typeof(DbContextOptions)
                             || d.ServiceType == typeof(HrDbContext))
                 .ToList();

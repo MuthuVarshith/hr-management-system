@@ -1,5 +1,5 @@
 # Build and publish in the SDK image, then ship only the runtime output.
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # Project files first: this layer is cached until a csproj changes, so an ordinary source edit
@@ -16,7 +16,7 @@ RUN dotnet restore
 COPY . .
 RUN dotnet publish src/HRManagement.Api -c Release -o /app/publish --no-restore
 
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # Runs as a non-root user: the base image provides `app` (uid 64198) for exactly this.

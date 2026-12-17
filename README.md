@@ -55,7 +55,7 @@ point of it.
 
 ## Running it
 
-Needs the [.NET 8 SDK](https://dotnet.microsoft.com/download/dotnet/8.0). Nothing else.
+Needs the [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0). Nothing else.
 
 ```bash
 git clone https://github.com/MuthuVarshith/hr-management-api.git
