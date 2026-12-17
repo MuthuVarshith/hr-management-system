@@ -1,5 +1,5 @@
 # Build and publish in the SDK image, then ship only the runtime output.
-FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0 AS build
 WORKDIR /src
 
 # Project files first: this layer is cached until a csproj changes, so an ordinary source edit
