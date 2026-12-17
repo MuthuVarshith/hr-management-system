@@ -1,6 +1,6 @@
 # HR Management API
 
-An ASP.NET Core 8 Web API for employees, departments, leave, attendance and reporting, built in
+An ASP.NET Core 10 Web API for employees, departments, leave, attendance and reporting, built in
 C# with Entity Framework Core, JWT authentication and role-based access control. Layered so the
 business rules unit-test against mocks with no database.
 
